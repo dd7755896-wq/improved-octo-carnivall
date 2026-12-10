@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Veltrix TV</string>
+    <string name="mac_address">Mac Address</string>
+    <string name="device_key">Device Key</string>
+    <string name="playlists">القوائم</string>
+    <string name="refresh">تحديث</string>
+    <string name="add_by_url">إضافة قائمة برابط</string>
+    <string name="whatsapp">تواصل معنا عبر واتساب</string>
+    <string name="loading">جارٍ التحميل…</string>
+    <string name="offline">تعذّر الاتصال بالخادم. تحقق من الإنترنت.</string>
+    <string name="no_playlists">لا توجد قوائم بعد. تواصل معنا عبر واتساب لإضافة قائمة.</string>
+    <string name="pl_name">الاسم</string>
+    <string name="pl_url">رابط M3U (http…)</string>
+    <string name="bad_url">رابط غير صالح</string>
+    <string name="delete_q">حذف هذه القائمة؟</string>
+    <string name="search">بحث…</string>
+    <string name="all">الكل</string>
+    <string name="load_failed">فشل تحميل القائمة</string>
+</resources>

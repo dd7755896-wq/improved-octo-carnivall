@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veltrix TV</title>
+<link rel="icon" href="/logo.png">
+<style>
+  :root { --bg:#12151a; --card:#1b2028; --line:#2a313c; --text:#fff; --mute:#9aa3af; --gold:#ffc400; --blue:#2aa6ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+  .wrap { max-width:640px; margin:0 auto; padding:24px 16px 48px; }
+  header { text-align:center; margin-bottom:20px; }
+  header img { width:120px; height:120px; border-radius:24px; }
+  h1 { margin:8px 0 0; font-size:22px; letter-spacing:.5px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; margin-top:16px; }
+  label { display:block; color:var(--mute); font-size:14px; margin:10px 0 4px; }
+  input { width:100%; padding:12px; border-radius:10px; border:1px solid var(--line); background:#0f1217; color:var(--text); font-size:16px; }
+  button { cursor:pointer; border:0; border-radius:10px; padding:12px 16px; font-size:16px; font-weight:600; color:#101318; background:var(--gold); margin-top:14px; width:100%; }
+  button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
+  button.del { width:auto; margin:0; padding:6px 12px; background:#3a2226; color:#ff8a8a; font-size:14px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .row:last-child { border-bottom:0; }
+  .row .n { font-weight:600; } .row .u { color:var(--mute); font-size:13px; word-break:break-all; }
+  #msg { margin-top:12px; min-height:22px; font-size:15px; } .err { color:#ff8a8a; } .ok { color:#7ee787; }
+  a.wa { display:block; text-align:center; margin-top:20px; color:var(--blue); text-decoration:none; font-weight:600; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="/logo.png" alt="Veltrix TV">
+    <h1>Manage your playlists</h1>
+  </header>
+
+  <div class="card" id="login">
+    <label for="mac">Mac Address</label>
+    <input id="mac" placeholder="aa:bb:cc:dd:ee:ff" autocapitalize="none" autocomplete="off" spellcheck="false">
+    <label for="key">Device Key</label>
+    <input id="key" placeholder="ABCD2345" autocapitalize="characters" autocomplete="off" spellcheck="false">
+    <button id="open">Open</button>
+  </div>
+
+  <div class="card hidden" id="panel">
+    <div id="list"></div>
+    <label for="pname">Name</label>
+    <input id="pname" placeholder="My list" maxlength="60">
+    <label for="purl">M3U URL</label>
+    <input id="purl" placeholder="http://..." autocapitalize="none" spellcheck="false">
+    <button id="add">Add playlist</button>
+    <button class="ghost" id="logout">Use another device</button>
+  </div>
+
+  <div id="msg"></div>
+  <a class="wa" href="https://wa.me/213774588474" target="_blank" rel="noopener">WhatsApp: +213 774 588 474</a>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let creds = null;
+const errors = { wrong_key:"Wrong device key.", unknown_device:"Device not found. Open the app on your TV first.",
+  too_many_attempts:"Too many attempts. Try again in 15 minutes.", bad_credentials:"Check the Mac Address and Device Key format.",
+  bad_url:"The URL must start with http:// or https://", limit_reached:"Limit of 10 playlists reached." };
+function say(t, ok){ const m=$("msg"); m.textContent=t||""; m.className = ok ? "ok" : "err"; }
+
+async function api(path, body){
+  const r = await fetch(path, body ? {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body)} : undefined);
+  const d = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(errors[d.error] || "Something went wrong.");
+  return d;
+}
+async function refresh(){
+  const q = new URLSearchParams({mac:creds.mac, key:creds.key, panel:"1"});
+  const d = await api("/api/playlists?" + q);
+  const box = $("list"); box.textContent = "";
+  if(!d.playlists.length){ const p=document.createElement("div"); p.className="u"; p.textContent="No playlists yet."; box.appendChild(p); }
+  for(const p of d.playlists){
+    const row=document.createElement("div"); row.className="row";
+    const info=document.createElement("div");
+    const n=document.createElement("div"); n.className="n"; n.textContent=p.name;
+    const u=document.createElement("div"); u.className="u"; u.textContent=p.url;
+    info.append(n,u);
+    const b=document.createElement("button"); b.className="del"; b.textContent="Delete";
+    b.onclick=async()=>{ try{ await api("/api/delete",{...creds,id:p.id}); await refresh(); }catch(e){ say(e.message); } };
+    row.append(info,b); box.appendChild(row);
+  }
+}
+$("open").onclick = async () => {
+  creds = { mac:$("mac").value.trim().toLowerCase(), key:$("key").value.trim().toUpperCase() };
+  try{ await refresh(); $("login").classList.add("hidden"); $("panel").classList.remove("hidden"); say(""); }
+  catch(e){ say(e.message); }
+};
+$("add").onclick = async () => {
+  try{
+    await api("/api/add",{...creds,name:$("pname").value,url:$("purl").value});
+    $("pname").value=""; $("purl").value=""; await refresh(); say("Added. Press Refresh in the app.", true);
+  }catch(e){ say(e.message); }
+};
+$("logout").onclick = () => { creds=null; $("panel").classList.add("hidden"); $("login").classList.remove("hidden"); say(""); };
+</script>
+</body>
+</html>
