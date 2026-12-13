@@ -5,15 +5,20 @@
     android:orientation="horizontal"
     android:padding="32dp">
 
-    <LinearLayout
+    <ScrollView
         android:layout_width="340dp"
         android:layout_height="match_parent"
+        android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         android:gravity="center_horizontal"
         android:orientation="vertical">
 
         <ImageView
-            android:layout_width="150dp"
-            android:layout_height="150dp"
+            android:layout_width="110dp"
+            android:layout_height="110dp"
             android:src="@drawable/logo" />
 
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -34,6 +39,7 @@
         <Button android:background="@drawable/btn_gold" android:textColor="#FFFFFF" android:minHeight="52dp" android:layout_marginTop="10dp" android:id="@+id/btnWa" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="@string/whatsapp" />
     </LinearLayout>
+    </ScrollView>
 
     <LinearLayout
         android:layout_width="0dp"
@@ -46,7 +52,7 @@
             android:text="@string/playlists" android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold" />
         <TextView android:id="@+id/status" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:paddingTop="6dp" android:textColor="#9AA3AF" android:textSize="15sp" />
-        <ListView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="0dp"
+        <ListView android:background="#66000000" android:id="@+id/list" android:layout_width="match_parent" android:layout_height="0dp"
             android:layout_weight="1" android:divider="#22FFFFFF" android:dividerHeight="1dp" />
     </LinearLayout>
 </LinearLayout>

@@ -21,16 +21,21 @@ object M3u {
     private val idRe = Regex("tvg-id=\"([^\"]*)\"")
     private val epgRe = Regex("(?:url-tvg|x-tvg-url)=\"([^\"]*)\"")
 
-    private fun kindOf(url: String, group: String): Kind {
+    private val epRe = Regex("\\bS\\d{1,2}\\s*[._-]?\\s*E\\d{1,3}\\b", RegexOption.IGNORE_CASE)
+
+    private fun kindOf(url: String, group: String, name: String): Kind {
         val u = url.lowercase()
         val g = group.lowercase()
         return when {
             "/series/" in u -> Kind.SERIES
             "/movie/" in u -> Kind.MOVIE
-            g.contains("serie") || g.contains("مسلسل") -> Kind.SERIES
+            g.contains("serie") || g.contains("season") || g.contains("مسلسل") ||
+                g.contains("دراما") || g.contains("episode") -> Kind.SERIES
+            epRe.containsMatchIn(name) -> Kind.SERIES
             g.contains("movie") || g.contains("film") || g.contains("vod") ||
-                g.contains("cinema") || g.contains("أفلام") || g.contains("افلام") -> Kind.MOVIE
-            u.endsWith(".mp4") || u.endsWith(".mkv") || u.endsWith(".avi") -> Kind.MOVIE
+                g.contains("cinema") || g.contains("أفلام") || g.contains("افلام") ||
+                g.contains("فيلم") || g.contains("سينما") -> Kind.MOVIE
+            u.endsWith(".mp4") || u.endsWith(".mkv") || u.endsWith(".avi") || u.endsWith(".mov") -> Kind.MOVIE
             else -> Kind.LIVE
         }
     }
@@ -58,7 +63,7 @@ object M3u {
                 if (l.startsWith("#EXTGRP:")) group = l.substringAfter(':').trim()
             } else if (pending) {
                 val g = group.ifEmpty { "Other" }
-                out.add(Channel(name.ifEmpty { l }, g, logo, l, tvgId, kindOf(l, g)))
+                out.add(Channel(name.ifEmpty { l }, g, logo, l, tvgId, kindOf(l, g, name.ifEmpty { l })))
                 pending = false
             }
         }

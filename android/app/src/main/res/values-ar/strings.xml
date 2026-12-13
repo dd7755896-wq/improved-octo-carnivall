@@ -24,4 +24,5 @@
     <string name="fav_added">أُضيفت إلى المفضلة</string>
     <string name="fav_removed">أُزيلت من المفضلة</string>
     <string name="aspect">الأبعاد</string>
+    <string name="channels_list">القنوات</string>
 </resources>

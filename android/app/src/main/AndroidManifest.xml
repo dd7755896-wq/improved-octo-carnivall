@@ -15,7 +15,7 @@
         android:usesCleartextTraffic="true"
         android:theme="@style/AppTheme">
 
-        <activity
+        <activity android:screenOrientation="sensorLandscape"
             android:name=".MainActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden">
@@ -25,9 +25,9 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".SectionsActivity" android:exported="false" />
-        <activity android:name=".ChannelsActivity" android:exported="false" android:windowSoftInputMode="stateHidden" />
-        <activity
+        <activity android:screenOrientation="sensorLandscape" android:name=".SectionsActivity" android:exported="false" />
+        <activity android:screenOrientation="sensorLandscape" android:name=".ChannelsActivity" android:exported="false" android:windowSoftInputMode="stateHidden" />
+        <activity android:screenOrientation="sensorLandscape"
             android:name=".PlayerActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
