@@ -2,44 +2,100 @@ package com.veltrix.tv
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
-import android.widget.AdapterView
+import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import android.widget.BaseAdapter
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.ListView
-import android.widget.Spinner
 import android.widget.TextView
-import java.io.BufferedReader
-import java.io.InputStreamReader
+import android.widget.Toast
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class ChannelsActivity : Activity() {
 
-    private var all: List<Channel> = emptyList()
+    private var kind = "LIVE"
+    private var base: List<Channel> = emptyList()
+    private var groupKeys: List<String?> = emptyList()
+    private var groupIdx = 0
     private var shown: List<Channel> = emptyList()
-    private var groups: List<String> = emptyList()
-    private lateinit var adapter: ArrayAdapter<String>
-    private lateinit var spinner: Spinner
+    private var favs: MutableSet<String> = HashSet()
+    private val timeFmt = SimpleDateFormat("HH:mm", Locale.getDefault())
+
     private lateinit var search: EditText
-    private lateinit var status: TextView
+    private lateinit var count: TextView
+    private lateinit var grAdapter: ArrayAdapter<String>
+    private lateinit var chAdapter: ChannelAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_channels)
 
-        findViewById<TextView>(R.id.title).text = intent.getStringExtra("name") ?: ""
-        status = findViewById(R.id.status)
-        spinner = findViewById(R.id.groups)
+        kind = intent.getStringExtra("kind") ?: "LIVE"
+        favs = Favs.all(this)
+        base = if (kind == "FAV") {
+            Session.all.filter { it.url in favs }
+        } else {
+            Session.all.filter { it.kind.name == kind }
+        }
+
+        findViewById<TextView>(R.id.title).text = when (kind) {
+            "LIVE" -> getString(R.string.live_tv)
+            "MOVIE" -> getString(R.string.movies)
+            "SERIES" -> getString(R.string.series)
+            else -> getString(R.string.favorites)
+        }
+        count = findViewById(R.id.count)
         search = findViewById(R.id.search)
 
-        adapter = ArrayAdapter(this, R.layout.row, ArrayList<String>())
+        val counts = base.groupingBy { it.group }.eachCount()
+        val names = counts.keys.sorted()
+        groupKeys = listOf<String?>(null) + names
+        val labels = ArrayList<String>()
+        labels.add(getString(R.string.all) + " (" + base.size + ")")
+        names.forEach { labels.add(it + " (" + counts[it] + ")") }
+
+        val ctx = this
+        grAdapter = object : ArrayAdapter<String>(ctx, R.layout.row, labels) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val v = super.getView(position, convertView, parent) as TextView
+                v.setTextColor(if (position == groupIdx) 0xFFFFC400.toInt() else Color.WHITE)
+                return v
+            }
+        }
+        val groupList = findViewById<ListView>(R.id.groups)
+        groupList.adapter = grAdapter
+        groupList.setOnItemClickListener { _, _, pos, _ ->
+            groupIdx = pos
+            grAdapter.notifyDataSetChanged()
+            refilter()
+        }
+
+        chAdapter = ChannelAdapter()
         val list = findViewById<ListView>(R.id.list)
-        list.adapter = adapter
+        list.adapter = chAdapter
         list.setOnItemClickListener { _, _, pos, _ ->
             Session.playing = shown
             startActivity(Intent(this, PlayerActivity::class.java).putExtra("index", pos))
+        }
+        list.setOnItemLongClickListener { _, _, pos, _ ->
+            val ch = shown[pos]
+            if (!favs.add(ch.url)) favs.remove(ch.url)
+            Favs.save(this, favs)
+            Toast.makeText(
+                this,
+                if (ch.url in favs) R.string.fav_added else R.string.fav_removed,
+                Toast.LENGTH_SHORT
+            ).show()
+            chAdapter.notifyDataSetChanged()
+            true
         }
 
         search.addTextChangedListener(object : TextWatcher {
@@ -47,42 +103,52 @@ class ChannelsActivity : Activity() {
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun afterTextChanged(s: Editable?) = refilter()
         })
-
-        val url = intent.getStringExtra("url") ?: return finish()
-        status.text = getString(R.string.loading)
-        Thread {
-            try {
-                val channels = BufferedReader(InputStreamReader(Net.open(url, 30000), Charsets.UTF_8), 65536)
-                    .use { M3u.parse(it) }
-                runOnUiThread { setData(channels) }
-            } catch (e: Exception) {
-                runOnUiThread { status.text = getString(R.string.load_failed) + ": " + e.message }
-            }
-        }.start()
+        refilter()
     }
 
-    private fun setData(channels: List<Channel>) {
-        all = channels
-        groups = listOf(getString(R.string.all)) + channels.map { it.group }.distinct().sorted()
-        val sa = ArrayAdapter(this, android.R.layout.simple_spinner_item, groups)
-        sa.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        spinner.adapter = sa
-        spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) = refilter()
-            override fun onNothingSelected(p: AdapterView<*>?) {}
-        }
-        refilter()
+    override fun onResume() {
+        super.onResume()
+        Epg.listener = { chAdapter.notifyDataSetChanged() }
+        chAdapter.notifyDataSetChanged()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        Epg.listener = null
     }
 
     private fun refilter() {
         val q = search.text.toString().trim().lowercase()
-        val g = spinner.selectedItemPosition.coerceAtLeast(0)
-        shown = all.filter {
-            (g == 0 || groups.getOrNull(g) == it.group) &&
-                (q.isEmpty() || it.name.lowercase().contains(q))
+        val key = groupKeys.getOrNull(groupIdx)
+        shown = base.filter {
+            (key == null || it.group == key) && (q.isEmpty() || it.name.lowercase().contains(q))
         }
-        adapter.clear()
-        adapter.addAll(shown.map { it.name })
-        status.text = if (all.isEmpty()) "" else "${shown.size} / ${all.size}"
+        chAdapter.notifyDataSetChanged()
+        count.text = shown.size.toString()
+    }
+
+    private inner class ChannelAdapter : BaseAdapter() {
+        override fun getCount() = shown.size
+        override fun getItem(position: Int): Any = shown[position]
+        override fun getItemId(position: Int) = position.toLong()
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+            val v = convertView ?: layoutInflater.inflate(R.layout.row_channel, parent, false)
+            val ch = shown[position]
+            v.findViewById<TextView>(R.id.chName).text = ch.name
+            Img.load(ch.logo, v.findViewById<ImageView>(R.id.chLogo), R.drawable.placeholder)
+
+            val epgTv = v.findViewById<TextView>(R.id.chEpg)
+            val now = if (ch.kind == Kind.LIVE) Epg.now(ch.tvgId) else null
+            if (now != null) {
+                epgTv.visibility = View.VISIBLE
+                epgTv.text = timeFmt.format(Date(now.start)) + "-" + timeFmt.format(Date(now.stop)) + "  " + now.title
+            } else {
+                epgTv.visibility = View.GONE
+            }
+            v.findViewById<TextView>(R.id.chFav).visibility =
+                if (ch.url in favs) View.VISIBLE else View.GONE
+            return v
+        }
     }
 }

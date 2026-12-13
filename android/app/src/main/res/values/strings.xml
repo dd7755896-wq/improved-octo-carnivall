@@ -17,4 +17,11 @@
     <string name="search">Search…</string>
     <string name="all">All</string>
     <string name="load_failed">Failed to load playlist</string>
+    <string name="live_tv">Live TV</string>
+    <string name="movies">Movies</string>
+    <string name="series">Series</string>
+    <string name="favorites">Favorites</string>
+    <string name="fav_added">Added to favorites</string>
+    <string name="fav_removed">Removed from favorites</string>
+    <string name="aspect">Aspect</string>
 </resources>

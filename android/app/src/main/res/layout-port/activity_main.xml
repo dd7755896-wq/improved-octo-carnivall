@@ -19,11 +19,10 @@
     <TextView android:id="@+id/key" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:textColor="@color/accent" android:textSize="24sp" android:textStyle="bold" />
 
-    <Button android:id="@+id/btnRefresh" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="10dp" android:text="@string/refresh" />
-    <Button android:id="@+id/btnAdd" android:layout_width="match_parent" android:layout_height="wrap_content"
+    <Button android:background="@drawable/btn_gold" android:textColor="#FFFFFF" android:minHeight="52dp" android:layout_marginTop="10dp" android:id="@+id/btnRefresh" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/refresh" />
+    <Button android:background="@drawable/btn_gold" android:textColor="#FFFFFF" android:minHeight="52dp" android:layout_marginTop="10dp" android:id="@+id/btnAdd" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="@string/add_by_url" />
-    <Button android:id="@+id/btnWa" android:layout_width="match_parent" android:layout_height="wrap_content"
+    <Button android:background="@drawable/btn_gold" android:textColor="#FFFFFF" android:minHeight="52dp" android:layout_marginTop="10dp" android:id="@+id/btnWa" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="@string/whatsapp" />
 
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"

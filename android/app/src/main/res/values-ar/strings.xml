@@ -17,4 +17,11 @@
     <string name="search">بحث…</string>
     <string name="all">الكل</string>
     <string name="load_failed">فشل تحميل القائمة</string>
+    <string name="live_tv">القنوات المباشرة</string>
+    <string name="movies">الأفلام</string>
+    <string name="series">المسلسلات</string>
+    <string name="favorites">المفضلة</string>
+    <string name="fav_added">أُضيفت إلى المفضلة</string>
+    <string name="fav_removed">أُزيلت من المفضلة</string>
+    <string name="aspect">الأبعاد</string>
 </resources>

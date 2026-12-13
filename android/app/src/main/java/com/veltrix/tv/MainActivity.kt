@@ -37,7 +37,7 @@ class MainActivity : Activity() {
         list.setOnItemClickListener { _, _, pos, _ ->
             val p = lists[pos]
             startActivity(
-                Intent(this, ChannelsActivity::class.java)
+                Intent(this, SectionsActivity::class.java)
                     .putExtra("name", p.name)
                     .putExtra("url", p.url)
             )
