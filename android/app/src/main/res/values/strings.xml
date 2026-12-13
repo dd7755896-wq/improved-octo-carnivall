@@ -25,4 +25,20 @@
     <string name="fav_removed">Removed from favorites</string>
     <string name="aspect">Aspect</string>
     <string name="channels_list">Channels</string>
+    <string name="add_playlist">Add playlist</string>
+    <string name="from_url">From URL</string>
+    <string name="from_file">From file (local)</string>
+    <string name="wa_short">WhatsApp</string>
+    <string name="scan_wa">Scan to contact us on WhatsApp</string>
+    <string name="file_failed">Could not read the file</string>
+    <string name="no_picker">No file picker on this device</string>
+    <string name="xtream_login">Xtream login</string>
+    <string name="server_url">Server (http://host:port)</string>
+    <string name="username">Username</string>
+    <string name="password">Password</string>
+    <string name="fields_required">Fill in all fields</string>
+    <string name="bad_login">Wrong username or password</string>
+    <string name="conn_failed">Could not connect to the server</string>
+    <string name="expires">Expires</string>
+    <string name="saved">Saved</string>
 </resources>

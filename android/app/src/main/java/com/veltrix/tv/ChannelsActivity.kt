@@ -1,6 +1,7 @@
 package com.veltrix.tv
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -56,7 +57,7 @@ class ChannelsActivity : Activity() {
         search = findViewById(R.id.search)
 
         val counts = base.groupingBy { it.group }.eachCount()
-        val names = counts.keys.sorted()
+        val names = counts.keys.toList()
         groupKeys = listOf<String?>(null) + names
         val labels = ArrayList<String>()
         labels.add(getString(R.string.all) + " (" + base.size + ")")
@@ -82,8 +83,13 @@ class ChannelsActivity : Activity() {
         val list = findViewById<ListView>(R.id.list)
         list.adapter = chAdapter
         list.setOnItemClickListener { _, _, pos, _ ->
-            Session.playing = shown
-            startActivity(Intent(this, PlayerActivity::class.java).putExtra("index", pos))
+            val ch = shown[pos]
+            if (ch.url.startsWith("xseries://")) {
+                openSeries(ch)
+            } else {
+                Session.playing = shown
+                startActivity(Intent(this, PlayerActivity::class.java).putExtra("index", pos))
+            }
         }
         list.setOnItemLongClickListener { _, _, pos, _ ->
             val ch = shown[pos]
@@ -115,6 +121,34 @@ class ChannelsActivity : Activity() {
     override fun onPause() {
         super.onPause()
         Epg.listener = null
+    }
+
+    private fun openSeries(ch: Channel) {
+        val creds = Xtream.parse(Session.url) ?: return
+        val id = ch.url.removePrefix("xseries://")
+        Toast.makeText(this, R.string.loading, Toast.LENGTH_SHORT).show()
+        Thread {
+            try {
+                val eps = Xtream.episodes(creds, id, ch)
+                runOnUiThread {
+                    if (eps.isEmpty()) {
+                        Toast.makeText(this, R.string.load_failed, Toast.LENGTH_LONG).show()
+                    } else {
+                        AlertDialog.Builder(this)
+                            .setTitle(ch.name)
+                            .setItems(eps.map { it.name }.toTypedArray()) { _, which ->
+                                Session.playing = eps
+                                startActivity(
+                                    Intent(this, PlayerActivity::class.java).putExtra("index", which)
+                                )
+                            }
+                            .show()
+                    }
+                }
+            } catch (e: Exception) {
+                runOnUiThread { Toast.makeText(this, R.string.load_failed, Toast.LENGTH_LONG).show() }
+            }
+        }.start()
     }
 
     private fun refilter() {

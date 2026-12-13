@@ -19,7 +19,11 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.MimeTypes
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -44,6 +48,8 @@ class PlayerActivity : Activity() {
     private lateinit var lAdapter: ArrayAdapter<String>
 
     private var player: ExoPlayer? = null
+    private var http: DefaultHttpDataSource.Factory? = null
+    private var attempt = 0
     private var idx = 0
     private var modeIdx = 0
     private val modes = intArrayOf(
@@ -126,16 +132,24 @@ class PlayerActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
-        val http = DefaultHttpDataSource.Factory()
-            .setUserAgent("VeltrixTV/1.0")
+        val h = DefaultHttpDataSource.Factory()
+            .setUserAgent(Net.UA)
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15000)
             .setReadTimeoutMs(20000)
+        http = h
+        val extractors = DefaultExtractorsFactory()
+            .setTsExtractorFlags(
+                DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or
+                    DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS
+            )
+            .setConstantBitrateSeekingEnabled(true)
         val p = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(http))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, h), extractors))
             .build()
         p.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
+                if (retryWithOtherFormat(error)) return
                 Toast.makeText(this@PlayerActivity, error.errorCodeName, Toast.LENGTH_LONG).show()
             }
         })
@@ -164,12 +178,55 @@ class PlayerActivity : Activity() {
         if (l.isEmpty()) { finish(); return }
         idx = ((idx % l.size) + l.size) % l.size
         val ch = l[idx]
+        attempt = 0
+        startStream(ch)
+        showOsd(ch)
+    }
+
+    /** نوع البث المتوقع من الرابط؛ null يعني ندع المشغّل يكتشفه. */
+    private fun mimeHint(url: String): String? {
+        val u = url.lowercase()
+        val path = u.substringBefore('?')
+        return when {
+            path.endsWith(".m3u8") || u.contains("output=hls") || u.contains("type=m3u8") ||
+                u.contains("format=m3u8") || u.contains("/hls/") -> MimeTypes.APPLICATION_M3U8
+            path.endsWith(".mpd") -> MimeTypes.APPLICATION_MPD
+            path.endsWith(".ts") || u.contains("output=ts") || u.contains("output=mpegts") ||
+                u.contains("type=ts") -> MimeTypes.VIDEO_MP2T
+            else -> null
+        }
+    }
+
+    private fun startStream(ch: Channel) {
+        val f = http
+        if (f != null) {
+            f.setUserAgent(ch.headers["User-Agent"] ?: Net.UA)
+            f.setDefaultRequestProperties(ch.headers.filterKeys { it != "User-Agent" })
+        }
+        val mime = when (attempt) {
+            1 -> MimeTypes.APPLICATION_M3U8
+            2 -> MimeTypes.VIDEO_MP2T
+            else -> mimeHint(ch.url)
+        }
+        val item = MediaItem.Builder().setUri(ch.url).apply { if (mime != null) setMimeType(mime) }.build()
         player?.apply {
-            setMediaItem(MediaItem.fromUri(ch.url))
+            setMediaItem(item)
             prepare()
             playWhenReady = true
         }
-        showOsd(ch)
+    }
+
+    /** روابط بلا امتداد أو بتوكن: نجرّب HLS ثم MPEG-TS إذا فشل اكتشاف الصيغة. */
+    private fun retryWithOtherFormat(error: PlaybackException): Boolean {
+        val formatError = error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED ||
+            error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED ||
+            error.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED ||
+            error.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED
+        if (!formatError || attempt >= 2) return false
+        val ch = Session.playing.getOrNull(idx) ?: return false
+        attempt++
+        startStream(ch)
+        return true
     }
 
     private fun showOsd(ch: Channel) {
@@ -219,8 +276,8 @@ class PlayerActivity : Activity() {
     }
 
     private fun fillGroups(select: String?) {
-        panelKindList = Session.all.filter { it.kind == panelKind }
-        panelGroupNames = panelKindList.map { it.group }.distinct().sorted()
+        panelKindList = Session.all.filter { it.kind == panelKind && !it.url.startsWith("xseries://") }
+        panelGroupNames = panelKindList.map { it.group }.distinct()
         val i = if (select == null) 0 else panelGroupNames.indexOf(select)
         panelGroupIdx = if (i < 0) 0 else i
         gAdapter.clear()

@@ -64,12 +64,26 @@ class SectionsActivity : Activity() {
         progress.visibility = View.VISIBLE
         Thread {
             try {
-                val res = BufferedReader(InputStreamReader(Net.open(url, 30000), Charsets.UTF_8), 65536)
-                    .use { M3u.parse(it) }
-                Session.set(url, res.channels)
-                val epgUrl = res.epgUrl ?: deriveEpg(url)
-                if (epgUrl != null) {
-                    Thread { try { Epg.load(epgUrl) } catch (e: Exception) { } }.start()
+                var list: List<Channel>? = null
+                var epgUrl: String? = null
+                val x = Xtream.parse(url)
+                if (x != null) {
+                    try {
+                        val l = Xtream.load(x)
+                        if (l.isNotEmpty()) list = l
+                    } catch (e: Exception) {
+                    }
+                }
+                if (list == null) {
+                    val res = BufferedReader(InputStreamReader(Net.open(url, 30000), Charsets.UTF_8), 65536)
+                        .use { M3u.parse(it, url) }
+                    list = res.channels
+                    epgUrl = res.epgUrl
+                }
+                Session.set(url, list ?: emptyList())
+                val epg = epgUrl ?: deriveEpg(url)
+                if (epg != null) {
+                    Thread { try { Epg.load(epg) } catch (e: Exception) { } }.start()
                 }
                 runOnUiThread { bind() }
             } catch (e: Exception) {

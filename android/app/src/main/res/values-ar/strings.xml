@@ -25,4 +25,20 @@
     <string name="fav_removed">أُزيلت من المفضلة</string>
     <string name="aspect">الأبعاد</string>
     <string name="channels_list">القنوات</string>
+    <string name="add_playlist">إضافة قائمة</string>
+    <string name="from_url">من رابط</string>
+    <string name="from_file">من ملف (محلي)</string>
+    <string name="wa_short">واتساب</string>
+    <string name="scan_wa">امسح الرمز للتواصل عبر واتساب</string>
+    <string name="file_failed">تعذّرت قراءة الملف</string>
+    <string name="no_picker">لا يوجد متصفح ملفات على هذا الجهاز</string>
+    <string name="xtream_login">دخول Xtream</string>
+    <string name="server_url">الخادم (http://host:port)</string>
+    <string name="username">اسم المستخدم</string>
+    <string name="password">كلمة السر</string>
+    <string name="fields_required">املأ كل الحقول</string>
+    <string name="bad_login">اسم المستخدم أو كلمة السر غير صحيحة</string>
+    <string name="conn_failed">تعذّر الاتصال بالخادم</string>
+    <string name="expires">ينتهي في</string>
+    <string name="saved">تم الحفظ</string>
 </resources>
