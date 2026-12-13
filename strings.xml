@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Veltrix TV</string>
+    <string name="mac_address">Mac Address</string>
+    <string name="device_key">Device Key</string>
+    <string name="playlists">Playlists</string>
+    <string name="refresh">Refresh</string>
+    <string name="add_by_url">Add playlist by URL</string>
+    <string name="whatsapp">Contact us on WhatsApp</string>
+    <string name="loading">Loading…</string>
+    <string name="offline">Could not reach the server. Check your connection.</string>
+    <string name="no_playlists">No playlists yet. Contact us on WhatsApp to add one.</string>
+    <string name="pl_name">Name</string>
+    <string name="pl_url">M3U URL (http…)</string>
+    <string name="bad_url">Invalid URL</string>
+    <string name="delete_q">Delete this playlist?</string>
+    <string name="search">Search…</string>
+    <string name="all">All</string>
+    <string name="load_failed">Failed to load playlist</string>
+    <string name="live_tv">Live TV</string>
+    <string name="movies">Movies</string>
+    <string name="series">Series</string>
+    <string name="favorites">Favorites</string>
+    <string name="fav_added">Added to favorites</string>
+    <string name="fav_removed">Removed from favorites</string>
+    <string name="aspect">Aspect</string>
+    <string name="channels_list">Channels</string>
+    <string name="add_playlist">Add playlist</string>
+    <string name="from_url">From URL</string>
+    <string name="from_file">From file (local)</string>
+    <string name="wa_short">WhatsApp</string>
+    <string name="scan_wa">Scan to contact us on WhatsApp</string>
+    <string name="file_failed">Could not read the file</string>
+    <string name="no_picker">No file picker on this device</string>
+</resources>
