@@ -4,7 +4,6 @@ import android.app.Activity
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.view.GestureDetector
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -34,7 +33,9 @@ class PlayerActivity : Activity() {
     private lateinit var osdName: TextView
     private lateinit var osdEpg: TextView
     private lateinit var btnAspect: Button
-    private lateinit var gestures: GestureDetector
+    private var downX = 0f
+    private var downY = 0f
+    private var lastTap = 0L
 
     private var player: ExoPlayer? = null
     private var idx = 0
@@ -66,23 +67,6 @@ class PlayerActivity : Activity() {
             btnAspect.visibility = if (vis == View.VISIBLE) View.VISIBLE else View.GONE
         })
         btnAspect.setOnClickListener { toggleAspect() }
-
-        gestures = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
-            override fun onDoubleTap(e: MotionEvent?): Boolean {
-                toggleAspect()
-                return true
-            }
-
-            override fun onFling(e1: MotionEvent?, e2: MotionEvent?, vx: Float, vy: Float): Boolean {
-                val dy = (e2?.y ?: 0f) - (e1?.y ?: 0f)
-                val dx = (e2?.x ?: 0f) - (e1?.x ?: 0f)
-                if (isLive() && abs(dy) > 150 && abs(dy) > abs(dx) * 1.5f) {
-                    step(if (dy < 0) 1 else -1)
-                    return true
-                }
-                return false
-            }
-        })
     }
 
     override fun onStart() {
@@ -159,7 +143,27 @@ class PlayerActivity : Activity() {
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        gestures.onTouchEvent(ev)
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = ev.x
+                downY = ev.y
+            }
+            MotionEvent.ACTION_UP -> {
+                val dx = ev.x - downX
+                val dy = ev.y - downY
+                if (isLive() && abs(dy) > 150 && abs(dy) > abs(dx) * 1.5f) {
+                    step(if (dy < 0) 1 else -1)
+                } else if (abs(dx) < 20 && abs(dy) < 20) {
+                    val t = ev.eventTime
+                    if (t - lastTap < 300) {
+                        toggleAspect()
+                        lastTap = 0L
+                    } else {
+                        lastTap = t
+                    }
+                }
+            }
+        }
         return super.dispatchTouchEvent(ev)
     }
 
