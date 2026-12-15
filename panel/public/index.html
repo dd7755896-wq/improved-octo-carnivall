@@ -15,7 +15,7 @@
   h1 { margin:8px 0 0; font-size:22px; letter-spacing:.5px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; margin-top:16px; }
   label { display:block; color:var(--mute); font-size:14px; margin:10px 0 4px; }
-  input { width:100%; padding:12px; border-radius:10px; border:1px solid var(--line); background:#0f1217; color:var(--text); font-size:16px; }
+  input, select { width:100%; padding:12px; border-radius:10px; border:1px solid var(--line); background:#0f1217; color:var(--text); font-size:16px; }
   button { cursor:pointer; border:0; border-radius:10px; padding:12px 16px; font-size:16px; font-weight:600; color:#101318; background:var(--gold); margin-top:14px; width:100%; }
   button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
   button.del { width:auto; margin:0; padding:6px 12px; background:#3a2226; color:#ff8a8a; font-size:14px; }
@@ -46,8 +46,23 @@
     <div id="list"></div>
     <label for="pname">Name</label>
     <input id="pname" placeholder="My list" maxlength="60">
-    <label for="purl">M3U URL</label>
-    <input id="purl" placeholder="http://..." autocapitalize="none" spellcheck="false">
+    <label for="ptype">Type</label>
+    <select id="ptype">
+      <option value="m3u">M3U link</option>
+      <option value="xtream">Xtream login</option>
+    </select>
+    <div id="boxM3u">
+      <label for="purl">M3U URL</label>
+      <input id="purl" placeholder="http://..." autocapitalize="none" spellcheck="false">
+    </div>
+    <div id="boxX" class="hidden">
+      <label for="xserver">Server</label>
+      <input id="xserver" placeholder="http://host:port" autocapitalize="none" spellcheck="false">
+      <label for="xuser">Username</label>
+      <input id="xuser" autocapitalize="none" spellcheck="false">
+      <label for="xpass">Password</label>
+      <input id="xpass" autocapitalize="none" spellcheck="false">
+    </div>
     <button id="add">Add playlist</button>
     <button class="ghost" id="logout">Use another device</button>
   </div>
@@ -91,10 +106,23 @@ $("open").onclick = async () => {
   try{ await refresh(); $("login").classList.add("hidden"); $("panel").classList.remove("hidden"); say(""); }
   catch(e){ say(e.message); }
 };
+$("ptype").onchange = () => {
+  const x = $("ptype").value === "xtream";
+  $("boxX").classList.toggle("hidden", !x); $("boxM3u").classList.toggle("hidden", x);
+};
+function xtreamLink(){
+  let sv = $("xserver").value.trim();
+  if(!/^https?:\/\//i.test(sv)) sv = "http://" + sv;
+  const u = new URL(sv);
+  const user = $("xuser").value.trim(), pass = $("xpass").value.trim();
+  if(!user || !pass) throw new Error("Enter the username and password.");
+  return u.origin + "/get.php?username=" + encodeURIComponent(user) + "&password=" + encodeURIComponent(pass) + "&type=m3u_plus";
+}
 $("add").onclick = async () => {
   try{
-    await api("/api/add",{...creds,name:$("pname").value,url:$("purl").value});
-    $("pname").value=""; $("purl").value=""; await refresh(); say("Added. Press Refresh in the app.", true);
+    const url = $("ptype").value === "xtream" ? xtreamLink() : $("purl").value;
+    await api("/api/add",{...creds,name:$("pname").value,url});
+    $("pname").value=""; $("purl").value=""; $("xserver").value=""; $("xuser").value=""; $("xpass").value=""; await refresh(); say("Added. Press Refresh in the app.", true);
   }catch(e){ say(e.message); }
 };
 $("logout").onclick = () => { creds=null; $("panel").classList.add("hidden"); $("login").classList.remove("hidden"); say(""); };
