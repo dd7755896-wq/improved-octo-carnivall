@@ -41,6 +41,21 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // إن كانت هناك قائمة مستعملة سابقًا نفتح الشاشة الرئيسية مباشرة
+        if (!intent.getBooleanExtra("manage", false) && !File(filesDir, "crash.txt").exists()) {
+            val sp = getSharedPreferences("veltrix", MODE_PRIVATE)
+            val lastUrl = sp.getString("last_url", null)
+            if (lastUrl != null) {
+                startActivity(
+                    Intent(this, SectionsActivity::class.java)
+                        .putExtra("name", sp.getString("last_name", ""))
+                        .putExtra("url", lastUrl)
+                )
+                finish()
+                return
+            }
+        }
         setContentView(R.layout.activity_main)
 
         findViewById<TextView>(R.id.mac).text = Device.mac(this)
@@ -58,10 +73,12 @@ class MainActivity : Activity() {
         list.adapter = adapter
         list.setOnItemClickListener { _, _, pos, _ ->
             val p = lists[pos]
+            prefs().edit().putString("last_name", p.name).putString("last_url", p.url).apply()
             startActivity(
                 Intent(this, SectionsActivity::class.java)
                     .putExtra("name", p.name)
                     .putExtra("url", p.url)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             )
         }
         list.setOnItemLongClickListener { _, _, pos, _ ->
@@ -74,6 +91,22 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.btnAdd).setOnClickListener { addChooser() }
         findViewById<Button>(R.id.btnWa).setOnClickListener {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(waLink)))
+        }
+        showLastCrash()
+        if (intent.getBooleanExtra("add", false)) addChooser()
+    }
+
+    private fun showLastCrash() {
+        val f = File(filesDir, "crash.txt")
+        if (!f.exists()) return
+        val txt = try { f.readText() } catch (e: Exception) { "" }
+        f.delete()
+        if (txt.isNotEmpty()) {
+            AlertDialog.Builder(this)
+                .setTitle("Crash report")
+                .setMessage(txt.take(1800))
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
         }
     }
 
@@ -322,6 +355,9 @@ class MainActivity : Activity() {
                     try { File(Uri.parse(p.url).path ?: "").delete() } catch (e: Exception) { }
                 }
                 saveLocal(localLists().filterNot { it.name == p.name && it.url == p.url })
+                if (prefs().getString("last_url", null) == p.url) {
+                    prefs().edit().remove("last_url").remove("last_name").apply()
+                }
                 load()
             }
             .setNegativeButton(android.R.string.cancel, null)

@@ -1,8 +1,11 @@
 package com.veltrix.tv
 
 import android.net.Uri
+import android.util.JsonReader
+import android.util.JsonToken
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.InputStreamReader
 
 class XCreds(val base: String, val user: String, val pass: String, val pref: String? = null) {
     val api: String
@@ -29,15 +32,43 @@ object Xtream {
 
     private fun str(o: JSONObject, k: String): String = if (o.isNull(k)) "" else o.optString(k)
 
+    private fun readValue(r: JsonReader): String {
+        return when (r.peek()) {
+            JsonToken.STRING, JsonToken.NUMBER -> r.nextString()
+            JsonToken.BOOLEAN -> r.nextBoolean().toString()
+            JsonToken.NULL -> { r.nextNull(); "" }
+            else -> { r.skipValue(); "" }
+        }
+    }
+
+    /** يقرأ مصفوفة JSON عنصرًا عنصرًا ويحتفظ بالحقول المطلوبة فقط، لتجنّب نفاد الذاكرة. */
+    private fun streamArray(url: String, keys: Set<String>, onItem: (Map<String, String>) -> Unit) {
+        JsonReader(InputStreamReader(Net.open(url, 90000), Charsets.UTF_8)).use { r ->
+            r.isLenient = true
+            if (r.peek() != JsonToken.BEGIN_ARRAY) return
+            r.beginArray()
+            while (r.hasNext()) {
+                if (r.peek() != JsonToken.BEGIN_OBJECT) { r.skipValue(); continue }
+                val m = HashMap<String, String>(8)
+                r.beginObject()
+                while (r.hasNext()) {
+                    val k = r.nextName()
+                    if (keys.contains(k)) m[k] = readValue(r) else r.skipValue()
+                }
+                r.endObject()
+                onItem(m)
+            }
+            r.endArray()
+        }
+    }
+
     private fun cats(c: XCreds, action: String): Map<String, String> {
         val out = LinkedHashMap<String, String>()
         try {
-            val a = JSONArray(Net.getText(c.api + "&action=" + action))
-            for (i in 0 until a.length()) {
-                val o = a.getJSONObject(i)
-                out[str(o, "category_id")] = str(o, "category_name")
+            streamArray(c.api + "&action=" + action, setOf("category_id", "category_name")) { m ->
+                out[m["category_id"] ?: ""] = m["category_name"] ?: ""
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
         }
         return out
     }
@@ -65,74 +96,80 @@ object Xtream {
         // القنوات المباشرة
         try {
             val cat = cats(c, "get_live_categories")
-            val a = JSONArray(Net.getText(c.api + "&action=get_live_streams"))
             val tmp = ArrayList<Channel>()
-            for (i in 0 until a.length()) {
-                val o = a.getJSONObject(i)
-                val id = str(o, "stream_id")
-                if (id.isEmpty()) continue
-                tmp.add(
-                    Channel(
-                        str(o, "name"),
-                        cat[str(o, "category_id")] ?: "Other",
-                        str(o, "stream_icon"),
-                        c.base + "live/" + c.path + id + "." + ext,
-                        str(o, "epg_channel_id"),
-                        Kind.LIVE
+            streamArray(
+                c.api + "&action=get_live_streams",
+                setOf("name", "stream_id", "stream_icon", "epg_channel_id", "category_id")
+            ) { m ->
+                val id = m["stream_id"] ?: ""
+                if (id.isNotEmpty()) {
+                    tmp.add(
+                        Channel(
+                            m["name"] ?: "",
+                            cat[m["category_id"] ?: ""] ?: "Other",
+                            m["stream_icon"] ?: "",
+                            c.base + "live/" + c.path + id + "." + ext,
+                            m["epg_channel_id"] ?: "",
+                            Kind.LIVE
+                        )
                     )
-                )
+                }
             }
             out.addAll(byCategoryOrder(tmp, cat))
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
         }
 
         // الأفلام
         try {
             val cat = cats(c, "get_vod_categories")
-            val a = JSONArray(Net.getText(c.api + "&action=get_vod_streams"))
             val tmp = ArrayList<Channel>()
-            for (i in 0 until a.length()) {
-                val o = a.getJSONObject(i)
-                val id = str(o, "stream_id")
-                if (id.isEmpty()) continue
-                val e = str(o, "container_extension").ifEmpty { "mp4" }
-                tmp.add(
-                    Channel(
-                        str(o, "name"),
-                        cat[str(o, "category_id")] ?: "Other",
-                        str(o, "stream_icon"),
-                        c.base + "movie/" + c.path + id + "." + e,
-                        "",
-                        Kind.MOVIE
+            streamArray(
+                c.api + "&action=get_vod_streams",
+                setOf("name", "stream_id", "stream_icon", "category_id", "container_extension")
+            ) { m ->
+                val id = m["stream_id"] ?: ""
+                if (id.isNotEmpty()) {
+                    val e = (m["container_extension"] ?: "").ifEmpty { "mp4" }
+                    tmp.add(
+                        Channel(
+                            m["name"] ?: "",
+                            cat[m["category_id"] ?: ""] ?: "Other",
+                            m["stream_icon"] ?: "",
+                            c.base + "movie/" + c.path + id + "." + e,
+                            "",
+                            Kind.MOVIE
+                        )
                     )
-                )
+                }
             }
             out.addAll(byCategoryOrder(tmp, cat))
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
         }
 
         // المسلسلات (تُفتح حلقاتها عند الضغط)
         try {
             val cat = cats(c, "get_series_categories")
-            val a = JSONArray(Net.getText(c.api + "&action=get_series"))
             val tmp = ArrayList<Channel>()
-            for (i in 0 until a.length()) {
-                val o = a.getJSONObject(i)
-                val id = str(o, "series_id")
-                if (id.isEmpty()) continue
-                tmp.add(
-                    Channel(
-                        str(o, "name"),
-                        cat[str(o, "category_id")] ?: "Other",
-                        str(o, "cover"),
-                        "xseries://" + id,
-                        "",
-                        Kind.SERIES
+            streamArray(
+                c.api + "&action=get_series",
+                setOf("name", "series_id", "cover", "category_id")
+            ) { m ->
+                val id = m["series_id"] ?: ""
+                if (id.isNotEmpty()) {
+                    tmp.add(
+                        Channel(
+                            m["name"] ?: "",
+                            cat[m["category_id"] ?: ""] ?: "Other",
+                            m["cover"] ?: "",
+                            "xseries://" + id,
+                            "",
+                            Kind.SERIES
+                        )
                     )
-                )
+                }
             }
             out.addAll(byCategoryOrder(tmp, cat))
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
         }
 
         return out

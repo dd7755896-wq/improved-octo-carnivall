@@ -141,7 +141,7 @@
             android:layout_height="0dp"
             android:layout_marginTop="4dp"
             android:layout_weight="1"
-            android:background="#66000000"
+            android:background="#C0062A5E"
             android:divider="#22FFFFFF"
             android:dividerHeight="1dp" />
     </LinearLayout>

@@ -5,37 +5,77 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import java.io.BufferedReader
 import java.io.InputStreamReader
 
+/** الشاشة الرئيسية: بطاقات القنوات والأفلام والمسلسلات والمفضلة والقوائم وإضافة قائمة. */
 class SectionsActivity : Activity() {
 
     private lateinit var status: TextView
     private lateinit var progress: ProgressBar
-    private lateinit var tLive: Button
-    private lateinit var tMovies: Button
-    private lateinit var tSeries: Button
-    private lateinit var tFav: Button
+    private lateinit var cLive: TextView
+    private lateinit var cMovies: TextView
+    private lateinit var cSeries: TextView
+    private lateinit var cFav: TextView
+    private var kindTiles: List<View> = emptyList()
+
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    private fun addTile(
+        row: LinearLayout, icon: Int, title: Int, bg: Int, withCount: Boolean, onClick: () -> Unit
+    ): View {
+        val v = layoutInflater.inflate(R.layout.tile, row, false)
+        v.setBackgroundResource(bg)
+        v.findViewById<ImageView>(R.id.tileIcon).setImageResource(icon)
+        v.findViewById<TextView>(R.id.tileTitle).setText(title)
+        if (!withCount) v.findViewById<TextView>(R.id.tileCount).visibility = View.GONE
+        val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+        lp.setMargins(dp(5), dp(5), dp(5), dp(5))
+        v.layoutParams = lp
+        v.setOnClickListener { onClick() }
+        row.addView(v)
+        return v
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_sections)
 
         findViewById<TextView>(R.id.title).text = intent.getStringExtra("name") ?: ""
+        findViewById<TextView>(R.id.devInfo).text =
+            "MAC  " + Device.mac(this) + "     KEY  " + Device.key(this)
         status = findViewById(R.id.status)
         progress = findViewById(R.id.progress)
-        tLive = findViewById(R.id.tileLive)
-        tMovies = findViewById(R.id.tileMovies)
-        tSeries = findViewById(R.id.tileSeries)
-        tFav = findViewById(R.id.tileFav)
+        findViewById<Button>(R.id.btnWa).setOnClickListener {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + Config.WHATSAPP)))
+        }
 
-        tLive.setOnClickListener { open("LIVE") }
-        tMovies.setOnClickListener { open("MOVIE") }
-        tSeries.setOnClickListener { open("SERIES") }
-        tFav.setOnClickListener { open("FAV") }
+        val row1 = findViewById<LinearLayout>(R.id.row1)
+        val row2 = findViewById<LinearLayout>(R.id.row2)
+
+        val tLive = addTile(row1, R.drawable.ic_live, R.string.live_tv, R.drawable.tile_blue, true) { open("LIVE") }
+        val tMovies = addTile(row1, R.drawable.ic_movie, R.string.movies, R.drawable.tile_orange, true) { open("MOVIE") }
+        val tSeries = addTile(row1, R.drawable.ic_series, R.string.series, R.drawable.tile_purple, true) { open("SERIES") }
+        val tFav = addTile(row2, R.drawable.ic_star, R.string.favorites, R.drawable.tile_gold, true) { open("FAV") }
+        addTile(row2, R.drawable.ic_list, R.string.playlists, R.drawable.tile_teal, false) {
+            startActivity(Intent(this, MainActivity::class.java).putExtra("manage", true))
+        }
+        addTile(row2, R.drawable.ic_add, R.string.add_playlist, R.drawable.tile_green, false) {
+            startActivity(
+                Intent(this, MainActivity::class.java).putExtra("manage", true).putExtra("add", true)
+            )
+        }
+        cLive = tLive.findViewById(R.id.tileCount)
+        cMovies = tMovies.findViewById(R.id.tileCount)
+        cSeries = tSeries.findViewById(R.id.tileCount)
+        cFav = tFav.findViewById(R.id.tileCount)
+        kindTiles = listOf(tLive, tMovies, tSeries, tFav)
         setTilesEnabled(false)
 
         val url = intent.getStringExtra("url") ?: return finish()
@@ -56,7 +96,7 @@ class SectionsActivity : Activity() {
     }
 
     private fun setTilesEnabled(on: Boolean) {
-        listOf(tLive, tMovies, tSeries, tFav).forEach { it.isEnabled = on; it.alpha = if (on) 1f else 0.4f }
+        kindTiles.forEach { it.isEnabled = on; it.alpha = if (on) 1f else 0.55f }
     }
 
     private fun load(url: String) {
@@ -71,7 +111,7 @@ class SectionsActivity : Activity() {
                     try {
                         val l = Xtream.load(x)
                         if (l.isNotEmpty()) list = l
-                    } catch (e: Exception) {
+                    } catch (e: Throwable) {
                     }
                 }
                 if (list == null) {
@@ -83,13 +123,13 @@ class SectionsActivity : Activity() {
                 Session.set(url, list ?: emptyList())
                 val epg = epgUrl ?: deriveEpg(url)
                 if (epg != null) {
-                    Thread { try { Epg.load(epg) } catch (e: Exception) { } }.start()
+                    Thread { try { Epg.load(epg) } catch (e: Throwable) { } }.start()
                 }
                 runOnUiThread { bind() }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 runOnUiThread {
                     progress.visibility = View.GONE
-                    status.text = getString(R.string.load_failed) + ": " + e.message
+                    status.text = getString(R.string.load_failed) + ": " + (e.message ?: e.javaClass.simpleName)
                 }
             }
         }.start()
@@ -109,12 +149,12 @@ class SectionsActivity : Activity() {
         progress.visibility = View.GONE
         val all = Session.all
         val favs = Favs.all(this)
-        tLive.text = getString(R.string.live_tv) + "\n" + all.count { it.kind == Kind.LIVE }
-        tMovies.text = getString(R.string.movies) + "\n" + all.count { it.kind == Kind.MOVIE }
-        tSeries.text = getString(R.string.series) + "\n" + all.count { it.kind == Kind.SERIES }
-        tFav.text = getString(R.string.favorites) + "\n" + all.count { it.url in favs }
+        cLive.text = all.count { it.kind == Kind.LIVE }.toString()
+        cMovies.text = all.count { it.kind == Kind.MOVIE }.toString()
+        cSeries.text = all.count { it.kind == Kind.SERIES }.toString()
+        cFav.text = all.count { it.url in favs }.toString()
         status.text = ""
         setTilesEnabled(true)
-        tLive.requestFocus()
+        kindTiles.firstOrNull()?.requestFocus()
     }
 }
