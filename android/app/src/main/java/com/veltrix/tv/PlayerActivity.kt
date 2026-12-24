@@ -19,6 +19,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.ArrayAdapter
+import android.widget.BaseAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
@@ -55,7 +56,7 @@ class PlayerActivity : Activity() {
     private lateinit var panelList: ListView
     private lateinit var panelSearch: EditText
     private lateinit var gAdapter: ArrayAdapter<String>
-    private lateinit var lAdapter: ArrayAdapter<String>
+    private lateinit var lAdapter: PanelAdapter
 
     private var rig: Stream.Rig? = null
     private var attempt = 0
@@ -373,17 +374,7 @@ class PlayerActivity : Activity() {
                 return v
             }
         }
-        lAdapter = object : ArrayAdapter<String>(ctx, R.layout.row, ArrayList<String>()) {
-            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-                val v = super.getView(position, convertView, parent) as TextView
-                v.textSize = 15f
-                val cur = Session.playing.getOrNull(idx)?.url
-                v.setTextColor(
-                    if (panelItems.getOrNull(position)?.url == cur) 0xFFFFE600.toInt() else Color.WHITE
-                )
-                return v
-            }
-        }
+        lAdapter = PanelAdapter()
         panelGroups.adapter = gAdapter
         panelList.adapter = lAdapter
         panelGroups.setOnItemClickListener { _, _, pos, _ ->
@@ -450,8 +441,6 @@ class PlayerActivity : Activity() {
         }
         if (q.isNotEmpty()) items = items.filter { it.name.lowercase().contains(q) }
         panelItems = items
-        lAdapter.clear()
-        lAdapter.addAll(panelItems.map { it.name })
         lAdapter.notifyDataSetChanged()
         val cur = Session.playing.getOrNull(idx)?.url
         val pos = panelItems.indexOfFirst { it.url == cur }
@@ -519,5 +508,21 @@ class PlayerActivity : Activity() {
             }
         }
         return super.dispatchKeyEvent(e)
+    }
+
+    private inner class PanelAdapter : BaseAdapter() {
+        override fun getCount() = panelItems.size
+        override fun getItem(position: Int): Any = panelItems[position]
+        override fun getItemId(position: Int) = position.toLong()
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+            val v = convertView ?: layoutInflater.inflate(R.layout.row_panel, parent, false)
+            val ch = panelItems[position]
+            Img.load(ch.logo, v.findViewById<ImageView>(R.id.pLogo), R.drawable.placeholder)
+            val t = v.findViewById<TextView>(R.id.pName)
+            t.text = ch.name
+            val cur = Session.playing.getOrNull(idx)?.url
+            t.setTextColor(if (ch.url == cur) 0xFFFFE600.toInt() else Color.WHITE)
+            return v
+        }
     }
 }

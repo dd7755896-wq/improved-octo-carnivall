@@ -316,7 +316,7 @@ class ChannelsActivity : Activity() {
                     } else {
                         AlertDialog.Builder(this)
                             .setTitle(ch.name)
-                            .setItems(eps.map { it.name }.toTypedArray()) { _, which ->
+                            .setAdapter(EpisodeAdapter(eps)) { _, which ->
                                 Session.playing = eps
                                 startActivity(
                                     Intent(this, PlayerActivity::class.java).putExtra("index", which)
@@ -465,6 +465,19 @@ class ChannelsActivity : Activity() {
             val ch = shown[position]
             Img.load(ch.logo, v.findViewById<ImageView>(R.id.posterImg), R.drawable.placeholder)
             v.findViewById<TextView>(R.id.posterTitle).text = (if (ch.url in favs) "★ " else "") + ch.name
+            return v
+        }
+    }
+
+    private inner class EpisodeAdapter(private val items: List<Channel>) : BaseAdapter() {
+        override fun getCount() = items.size
+        override fun getItem(position: Int): Any = items[position]
+        override fun getItemId(position: Int) = position.toLong()
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+            val v = convertView ?: layoutInflater.inflate(R.layout.row_panel, parent, false)
+            val ch = items[position]
+            Img.load(ch.logo, v.findViewById<ImageView>(R.id.pLogo), R.drawable.placeholder)
+            v.findViewById<TextView>(R.id.pName).text = ch.name
             return v
         }
     }

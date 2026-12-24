@@ -96,6 +96,15 @@
                     android:focusable="false"
                     app:show_buffering="when_playing"
                     app:use_controller="false" />
+
+                <ImageView
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="6dp"
+                    android:alpha="0.55"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/watermark" />
             </FrameLayout>
 
             <TextView

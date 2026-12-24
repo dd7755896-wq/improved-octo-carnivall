@@ -14,6 +14,18 @@
         app:show_buffering="when_playing"
         app:use_controller="false" />
 
+    <ImageView
+        android:id="@+id/watermark"
+        android:layout_width="64dp"
+        android:layout_height="64dp"
+        android:layout_gravity="top|end"
+        android:layout_margin="14dp"
+        android:alpha="0.55"
+        android:clickable="false"
+        android:focusable="false"
+        android:scaleType="fitCenter"
+        android:src="@drawable/watermark" />
+
     <View
         android:id="@+id/tapLayer"
         android:layout_width="match_parent"
