@@ -62,7 +62,7 @@ class SectionsActivity : Activity() {
         val tLive = addTile(row1, R.drawable.ic_live, R.string.live_tv, R.drawable.tile_blue, true) { open("LIVE") }
         val tMovies = addTile(row1, R.drawable.ic_movie, R.string.movies, R.drawable.tile_orange, true) { open("MOVIE") }
         val tSeries = addTile(row1, R.drawable.ic_series, R.string.series, R.drawable.tile_purple, true) { open("SERIES") }
-        val tFav = addTile(row2, R.drawable.ic_star, R.string.favorites, R.drawable.tile_gold, true) { open("FAV") }
+        val tFav = addTile(row2, R.drawable.ic_star, R.string.favorites, R.drawable.tile_gold, true) { openFavs() }
         addTile(row2, R.drawable.ic_list, R.string.playlists, R.drawable.tile_teal, false) {
             startActivity(Intent(this, MainActivity::class.java).putExtra("manage", true))
         }
@@ -89,6 +89,17 @@ class SectionsActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (Session.all.isNotEmpty()) bind()
+    }
+
+    private fun openFavs() {
+        val favs = Favs.all(this)
+        val k = when {
+            Session.all.any { it.kind == Kind.LIVE && it.url in favs } -> "LIVE"
+            Session.all.any { it.kind == Kind.MOVIE && it.url in favs } -> "MOVIE"
+            Session.all.any { it.kind == Kind.SERIES && it.url in favs } -> "SERIES"
+            else -> "LIVE"
+        }
+        startActivity(Intent(this, ChannelsActivity::class.java).putExtra("kind", k).putExtra("fav", true))
     }
 
     private fun open(kind: String) {

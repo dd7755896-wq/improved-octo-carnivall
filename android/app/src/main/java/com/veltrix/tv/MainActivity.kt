@@ -9,12 +9,14 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.text.InputType
-import android.widget.ArrayAdapter
+import android.view.View
+import android.view.ViewGroup
+import android.widget.BaseAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.GridView
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
 import com.google.zxing.BarcodeFormat
@@ -27,13 +29,15 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** شاشة الاشتراكات: بطاقات القوائم + إضافة قائمة + بيانات الجهاز. */
 class MainActivity : Activity() {
 
     private data class Pl(val name: String, val url: String, val local: Boolean)
 
     private var lists: List<Pl> = emptyList()
-    private lateinit var adapter: ArrayAdapter<String>
+    private lateinit var adapter: PlAdapter
     private lateinit var status: TextView
+    private lateinit var grid: GridView
 
     companion object {
         private const val REQ_FILE = 11
@@ -61,39 +65,51 @@ class MainActivity : Activity() {
         findViewById<TextView>(R.id.mac).text = Device.mac(this)
         findViewById<TextView>(R.id.key).text = Device.key(this)
         status = findViewById(R.id.status)
+        grid = findViewById(R.id.grid)
 
         val waLink = "https://wa.me/" + Config.WHATSAPP
         try {
             findViewById<ImageView>(R.id.qrWa).setImageBitmap(qr(waLink, 360))
         } catch (e: Exception) {
         }
-
-        adapter = ArrayAdapter(this, R.layout.row, ArrayList<String>())
-        val list = findViewById<ListView>(R.id.list)
-        list.adapter = adapter
-        list.setOnItemClickListener { _, _, pos, _ ->
-            val p = lists[pos]
-            prefs().edit().putString("last_name", p.name).putString("last_url", p.url).apply()
-            startActivity(
-                Intent(this, SectionsActivity::class.java)
-                    .putExtra("name", p.name)
-                    .putExtra("url", p.url)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            )
+        findViewById<TextView>(R.id.webLink).apply {
+            text = Config.PANEL_URL.removePrefix("https://").removePrefix("http://")
+            setOnClickListener {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Config.PANEL_URL)))
+            }
         }
-        list.setOnItemLongClickListener { _, _, pos, _ ->
-            val p = lists[pos]
-            if (p.local) confirmDelete(p)
+
+        adapter = PlAdapter()
+        grid.adapter = adapter
+        grid.setOnItemClickListener { _, _, pos, _ ->
+            if (pos >= lists.size) addChooser() else openPlaylist(lists[pos])
+        }
+        grid.setOnItemLongClickListener { _, _, pos, _ ->
+            if (pos < lists.size && lists[pos].local) confirmDelete(lists[pos])
             true
         }
 
-        findViewById<Button>(R.id.btnRefresh).setOnClickListener { load() }
-        findViewById<Button>(R.id.btnAdd).setOnClickListener { addChooser() }
-        findViewById<Button>(R.id.btnWa).setOnClickListener {
+        findViewById<Button>(R.id.btnAddMain).setOnClickListener { addChooser() }
+        findViewById<TextView>(R.id.btnWa).setOnClickListener {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(waLink)))
         }
         showLastCrash()
         if (intent.getBooleanExtra("add", false)) addChooser()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::grid.isInitialized) load()
+    }
+
+    private fun openPlaylist(p: Pl) {
+        prefs().edit().putString("last_name", p.name).putString("last_url", p.url).apply()
+        startActivity(
+            Intent(this, SectionsActivity::class.java)
+                .putExtra("name", p.name)
+                .putExtra("url", p.url)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        )
     }
 
     private fun showLastCrash() {
@@ -108,11 +124,6 @@ class MainActivity : Activity() {
                 .setPositiveButton(android.R.string.ok, null)
                 .show()
         }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        load()
     }
 
     private fun qr(text: String, px: Int): Bitmap {
@@ -162,8 +173,7 @@ class MainActivity : Activity() {
             val all = remote + localLists()
             runOnUiThread {
                 lists = all
-                adapter.clear()
-                adapter.addAll(all.map { if (it.local) it.name + "  (local)" else it.name })
+                adapter.notifyDataSetChanged()
                 status.text = when {
                     all.isEmpty() && err != null -> getString(R.string.offline)
                     all.isEmpty() -> getString(R.string.no_playlists)
@@ -171,6 +181,27 @@ class MainActivity : Activity() {
                 }
             }
         }.start()
+    }
+
+    private inner class PlAdapter : BaseAdapter() {
+        override fun getCount() = lists.size + 1
+        override fun getItem(position: Int): Any = position
+        override fun getItemId(position: Int) = position.toLong()
+        override fun getViewTypeCount() = 2
+        override fun getItemViewType(position: Int) = if (position == lists.size) 1 else 0
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+            if (position == lists.size) {
+                return convertView ?: layoutInflater.inflate(R.layout.item_add, parent, false)
+            }
+            val v = convertView ?: layoutInflater.inflate(R.layout.item_playlist, parent, false)
+            val p = lists[position]
+            v.findViewById<TextView>(R.id.plName).text = p.name
+            v.findViewById<TextView>(R.id.plUrl).text = p.url
+            v.findViewById<TextView>(R.id.plBadge).visibility =
+                if (prefs().getString("last_url", null) == p.url) View.VISIBLE else View.GONE
+            return v
+        }
     }
 
     private fun addChooser() {
