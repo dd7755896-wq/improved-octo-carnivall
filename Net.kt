@@ -9,6 +9,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 object Net {
+    const val UA = "VLC/3.0.18 LibVLC/3.0.18"
+
     /** يفتح الرابط ويتبع التحويلات (حتى بين http و https). */
     fun open(url: String, timeoutMs: Int = 20000): InputStream {
         if (url.startsWith("file:")) {
@@ -21,7 +23,7 @@ object Net {
             c.connectTimeout = timeoutMs
             c.readTimeout = timeoutMs
             c.instanceFollowRedirects = false
-            c.setRequestProperty("User-Agent", "VeltrixTV/1.0")
+            c.setRequestProperty("User-Agent", UA)
             val code = c.responseCode
             if (code in 300..399) {
                 val loc = c.getHeaderField("Location") ?: throw IOException("Bad redirect")
