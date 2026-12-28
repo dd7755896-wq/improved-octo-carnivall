@@ -59,14 +59,14 @@ class SectionsActivity : Activity() {
         val row1 = findViewById<LinearLayout>(R.id.row1)
         val row2 = findViewById<LinearLayout>(R.id.row2)
 
-        val tLive = addTile(row1, R.drawable.ic_live, R.string.live_tv, R.drawable.tile_blue, true) { open("LIVE") }
-        val tMovies = addTile(row1, R.drawable.ic_movie, R.string.movies, R.drawable.tile_orange, true) { open("MOVIE") }
-        val tSeries = addTile(row1, R.drawable.ic_series, R.string.series, R.drawable.tile_purple, true) { open("SERIES") }
-        val tFav = addTile(row2, R.drawable.ic_star, R.string.favorites, R.drawable.tile_gold, true) { openFavs() }
-        addTile(row2, R.drawable.ic_list, R.string.playlists, R.drawable.tile_teal, false) {
+        val tLive = addTile(row1, R.drawable.ic_tile_live, R.string.live_tv, R.drawable.tile_blue, true) { open("LIVE") }
+        val tMovies = addTile(row1, R.drawable.ic_tile_movie, R.string.movies, R.drawable.tile_orange, true) { open("MOVIE") }
+        val tSeries = addTile(row1, R.drawable.ic_tile_series, R.string.series, R.drawable.tile_purple, true) { open("SERIES") }
+        val tFav = addTile(row2, R.drawable.ic_tile_fav, R.string.favorites, R.drawable.tile_gold, true) { openFavs() }
+        addTile(row2, R.drawable.ic_tile_list, R.string.playlists, R.drawable.tile_teal, false) {
             startActivity(Intent(this, MainActivity::class.java).putExtra("manage", true))
         }
-        addTile(row2, R.drawable.ic_add, R.string.add_playlist, R.drawable.tile_green, false) {
+        addTile(row2, R.drawable.ic_tile_add, R.string.add_playlist, R.drawable.tile_green, false) {
             startActivity(
                 Intent(this, MainActivity::class.java).putExtra("manage", true).putExtra("add", true)
             )
