@@ -313,7 +313,7 @@
             android:layout_weight="1"
             android:orientation="horizontal">
 
-            <ListView
+            <ListView android:drawSelectorOnTop="true" android:listSelector="@drawable/list_sel"
                 android:id="@+id/panelGroups"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
@@ -321,7 +321,7 @@
                 android:divider="#22FFFFFF"
                 android:dividerHeight="1dp" />
 
-            <ListView
+            <ListView android:drawSelectorOnTop="true" android:listSelector="@drawable/list_sel"
                 android:id="@+id/panelList"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"

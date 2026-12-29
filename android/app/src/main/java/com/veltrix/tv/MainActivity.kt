@@ -90,6 +90,10 @@ class MainActivity : Activity() {
         }
 
         findViewById<Button>(R.id.btnAddMain).setOnClickListener { addChooser() }
+        findViewById<Button>(R.id.btnRefreshMain).setOnClickListener {
+            Panel.register(this)
+            load()
+        }
         findViewById<TextView>(R.id.btnWa).setOnClickListener {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(waLink)))
         }

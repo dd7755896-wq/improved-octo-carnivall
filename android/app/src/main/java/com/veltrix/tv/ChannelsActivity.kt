@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.AdapterView
@@ -113,6 +114,37 @@ class ChannelsActivity : Activity() {
         vodCats.adapter = catAdapterVod
         liveList.adapter = liveAdapter
         grid.adapter = posterAdapter
+
+        // تنقّل مباشر بالريموت: يمين من الباقات إلى العناصر، ويسار للعودة
+        val toItems = View.OnKeyListener { _, keyCode, event ->
+            if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && shown.isNotEmpty()) {
+                focusItems()
+                true
+            } else {
+                false
+            }
+        }
+        liveCats.setOnKeyListener(toItems)
+        vodCats.setOnKeyListener(toItems)
+        liveList.setOnKeyListener { _, keyCode, event ->
+            if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                liveCats.requestFocus()
+                true
+            } else {
+                false
+            }
+        }
+        grid.setOnKeyListener { _, keyCode, event ->
+            val nc = grid.numColumns.coerceAtLeast(1)
+            if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_LEFT &&
+                grid.selectedItemPosition % nc <= 0
+            ) {
+                vodCats.requestFocus()
+                true
+            } else {
+                false
+            }
+        }
 
         liveCats.setOnItemClickListener { _, _, pos, _ -> onCatClick(pos) }
         vodCats.setOnItemClickListener { _, _, pos, _ -> onCatClick(pos) }
@@ -249,6 +281,18 @@ class ChannelsActivity : Activity() {
         catAdapterLive.notifyDataSetChanged()
         catAdapterVod.notifyDataSetChanged()
         refilter()
+        focusItems()
+    }
+
+    private fun focusItems() {
+        if (shown.isEmpty()) return
+        if (kind == Kind.LIVE) {
+            liveList.requestFocus()
+            liveList.setSelection(0)
+        } else {
+            grid.requestFocus()
+            grid.setSelection(0)
+        }
     }
 
     private fun refilter() {

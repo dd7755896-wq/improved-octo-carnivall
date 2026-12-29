@@ -59,7 +59,7 @@
         android:orientation="horizontal"
         android:padding="6dp">
 
-        <ListView
+        <ListView android:drawSelectorOnTop="true" android:listSelector="@drawable/list_sel"
             android:id="@+id/liveCats"
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -67,7 +67,7 @@
             android:divider="@android:color/transparent"
             android:dividerHeight="4dp" />
 
-        <ListView
+        <ListView android:drawSelectorOnTop="true" android:listSelector="@drawable/list_sel"
             android:id="@+id/liveList"
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -206,7 +206,7 @@
                     android:textSize="15sp" />
             </LinearLayout>
 
-            <ListView
+            <ListView android:drawSelectorOnTop="true" android:listSelector="@drawable/list_sel"
                 android:id="@+id/vodCats"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
@@ -248,7 +248,7 @@
                     android:textSize="18sp" />
             </LinearLayout>
 
-            <GridView
+            <GridView android:drawSelectorOnTop="true" android:listSelector="@drawable/list_sel"
                 android:id="@+id/grid"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"

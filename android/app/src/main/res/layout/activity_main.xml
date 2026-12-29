@@ -45,7 +45,7 @@
             android:textColor="#FFE082"
             android:textSize="13sp" />
 
-        <GridView
+        <GridView android:drawSelectorOnTop="true" android:listSelector="@drawable/list_sel"
             android:id="@+id/grid"
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -98,6 +98,16 @@
                 android:background="@drawable/btn_purple"
                 android:minHeight="44dp"
                 android:text="@string/add_your_playlist"
+                android:textColor="#FFFFFF" />
+
+            <Button
+                android:id="@+id/btnRefreshMain"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/btn_purple"
+                android:minHeight="44dp"
+                android:text="@string/refresh"
                 android:textColor="#FFFFFF" />
 
             <TextView

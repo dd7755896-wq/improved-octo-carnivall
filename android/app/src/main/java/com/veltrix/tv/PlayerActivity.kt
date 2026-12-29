@@ -381,6 +381,23 @@ class PlayerActivity : Activity() {
             panelGroupIdx = pos
             gAdapter.notifyDataSetChanged()
             fillChannels()
+            panelList.requestFocus()
+        }
+        panelGroups.setOnKeyListener { _, keyCode, event ->
+            if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                panelList.requestFocus()
+                true
+            } else {
+                false
+            }
+        }
+        panelList.setOnKeyListener { _, keyCode, event ->
+            if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                panelGroups.requestFocus()
+                true
+            } else {
+                false
+            }
         }
         panelList.setOnItemClickListener { _, _, pos, _ ->
             Session.playing = panelItems
